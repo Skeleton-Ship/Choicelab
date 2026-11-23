@@ -1,28 +1,28 @@
 # Design plan: cell timeline, lanes & rendering
 
-This plan specifies the cell timeline, the three-lane playback and rendering model, preview fidelity, the action API, and schema migration. The design is agreed, no work completed yet.
+This plan specifies **new timeline functionality for cells**, with a three-lane playback and rendering model, preview fidelity, actions API, and schema migration.
 
 ---
 
-## Background: the editing experience today
+## Background
 
 Cells are Choicelab's primary building blocks. Editing one works like this today:
 
-- All of a cell's actions appear together in the node inspector. Media elements are the backbone — they drive a cell's length and sequence, and everything else is arranged around them.
-- Non-media actions are timed _relative to a media element_: open the media action instance's "Actions" list and drag timing flags across its preview scrubber. Actions timed this way can't be given a length (the editor writes `end: -1`, which the player ignores — it reads only `start`), and they can't move between cells except by cut and paste.
+- All of a cell's actions appear together in the node inspector. Media elements are the backbone: they drive a cell's length and sequence, and everything else is arranged around them.
+- Non-media actions are timed _relative to a media element_: open the media action instance's "Actions" list and drag timing flags across its preview scrubber. Actions timed this way can't be given a length (the editor writes `end: -1`, which the player ignores), and they can't move between cells except by cut and paste.
 - Cells are spaced temporally by a delay time in the inspector footer (`transitionTime`, default 0.3s).
 - Preview is an iframed copy of the project, frequently refreshed to the last-edited state and always watched from the top of the cell. (The player's history system — restore points and a back button — exists in code but is not exposed in its UI.)
 
-Why this is a poor editing experience:
+But this is a poor editing experience:
 
 - Editing and preview are separate modes, forcing constant context-switching.
-- Visual properties are inspector fields — you can't drag a text box into position or change its font in place.
+- Visual properties are inspector fields, so you can't drag a text box into position or change its font in place.
 - Simple media edits — trimming, cropping, transitions — aren't possible.
 - Media, the foundation of a project's length, sequence, and feel, carries the same visual weight in the inspector as a one-line text action.
 - Nothing is visible until the preview reloads — and then only from the cell's beginning.
 - It's impossible to author a project so a viewer can press a button and move on **while the previous cell's video keeps playing.**
 
-This plan addresses these limitations with new timeline functionality, along with holds (§4) and boundary crossfades (§3.1), which keep exactly one active cell timeline — the property that makes scrubbing, back/skip, and offline rendering all well-defined.
+This plan addresses these limitations with new timeline functionality, along with holds (§4) and boundary crossfades (§3.1) It establishes an active cell timeline — the property that makes scrubbing, back/skip, and offline rendering all well-defined.
 
 One hard requirement: **published projects must remain playable in any modern browser, desktop or mobile.** The render model satisfies this: published playback is one media element per cell plus a DOM overlay.
 
@@ -103,12 +103,12 @@ Exactly one cell timeline is active at a time, as today. There is no concurrent-
 A new wide pane below the flowchart contains:
 
 - **The per-cell timeline:** z-ordered tracks of actions, with a playhead, per-cell scrubbing (§3.4), and lane styling (§2). Z spans −1 to 9999 (default 5000) in one global stacking context shared across cells, so held elements keep their stacking downstream.
-- **The sequence rail:** a thin strip above/beside the timeline showing the ordered cells of the current path, used for boundary editing (transition times) — not a full multi-cell project timeline view (parked).
+- **The boundary handle:** a thin strip in the right edge of the timeline. When dragged, adjusts and grows in width to the transition to the next cell. Covers contents to reflect transition out.
 - **The timeline toolbar:** above the clips — snapping toggle, audio-while-scrubbing toggle (an editor setting, as in other NLEs), the **auto-generate button** (re-homed here; disabled until the cell qualifies, under the existing or equivalent post-refactor rules), zoom.
 - **The hold strip** (§4): in downstream cells, read-only ghosts of potentially-active holds.
 - **Render badges** on cells (stale / rendering / ready), doubling as export-readiness (§7).
 
-Timeline editing supports trim in/out handles, fades, crossfade transitions between adjacent clips, and moving/copying actions between cells (today: cut and paste only).
+Clip editing supports trim in/out handles, fades, crossfade transitions between adjacent clips, and moving/copying actions between cells (today: cut and paste only).
 
 Timeline and inspector editing follow the in-progress command/merge undo work (`pushHistory(entry, { merge: true })`, IMPROVEMENTS.md §2b). A timeline drag is one merged entry; a plane conversion is one entry.
 
@@ -214,7 +214,7 @@ The render pipeline lives in the Rust backend (ffmpeg sidecar or linked libav; l
 
 ### 6.7 Why not Canvas + Web Audio
 
-A Canvas + Web Audio runtime was considered and rejected as the primary path: (a) Web Audio on iOS bypasses the system audio controls, (b) the bake already reduces published playback to one decode per cell, and (c) the DOM keeps the CSS rule intact. Canvas survives only as a leaf technique inside live-visual actions (§8.3); Web Audio is parked for procedural audio.
+A Canvas + Web Audio runtime was considered and rejected as the primary path: (a) Web Audio on iOS bypasses the system audio controls, (b) the bake already reduces published playback to one decode per cell, and (c) the DOM keeps CSS editability intact. Canvas is still on the table as a possible technique inside live-visual actions (§8.3); Web Audio is parked for procedural audio.
 
 ---
 
@@ -260,7 +260,7 @@ ActionInstance { plane?: "element" | "clip",            // dual defs only; stick
 ### 8.2 Planes and conversion
 
 - **Element plane** = DOM at runtime. **Clip plane** = composited into the bake. Dual-nature defs (image today; video eventually) ship both paths.
-- **Images default to the element plane** — matching today's DOM `<img>` behavior exactly, so migration synthesizes no conversions. Baking an image is an explicit promotion for compositing or bake-only effects.
+- **Images default to the element plane** — matching today's DOM `<img>` behavior exactly, so migration synthesizes no conversions. Baking an image as a clip is a possibility for compositing or bake-only effects.
 - **"Convert to Clip" / "Convert to Element"** are menu commands (offered only for dual-nature defs, direction-appropriate):
   - **Identity-preserving:** same instance ID, so stop actions and registry references survive; one undo entry.
   - **Transactional with stated consequences:** converting to clip clears variable bindings; converting to element removes bake-only effects. The messaging enumerates what changes; undo restores. Round-trip is lossless except those stated drops. No file is rendered at conversion; the recipe stays in data for the renderer.
@@ -333,7 +333,7 @@ Migration runs to the timeline model first; renders happen at first export.
 
 - **The inspector's functionality narrows to the selected action only, and expands its controls.** Prop sets are inherited by category: visual actions get transform controls, audio gets volume, text gets its own separate set, expressed as def-declared prop groups in the Action API (§8).
 - **Per-element appearance controls** with schemas that prevent prop drift; project-wide appearance becomes defaults; coarse font-size controls are replaced by scaled pixels.
-- **z-index becomes a per-action property** (today stacking is purely structural: `.cl-background` / `.cl-stage` / `.cl-persist-layer`).
+- **z-index becomes a per-action property** (today stacking is purely structural in the player: `.cl-background` / `.cl-stage` / `.cl-persist-layer`).
 - **Drop the "cell plays quickly" warning** (`cellPlaysQuickly.ts`).
 - **The "auto-generate logic" button relocates to the timeline toolbar** (§3.2).
 - Timeline/inspector undo follows the ongoing command/merge work (IMPROVEMENTS.md §2b).
@@ -345,7 +345,7 @@ Migration runs to the timeline model first; renders happen at first export.
 Each phase should leave the editor shippable; sequencing can be revisited.
 
 1. **Data model & schema (V4)** — timelines, actions with z/trims/end behaviors, instance IDs, planes/nature fields, hold/stop semantics in data, migration tooling. Everything downstream reads this.
-2. **Timeline editor UI** — pane below the flowchart, tracks, sequence rail, toolbar, hold strip, scrubbing, inspector end-behavior/plane controls. Depends on 1 + the undo-merge work.
+2. **Timeline editor UI** — pane below the flowchart, tracks, sequence handle, toolbar, hold strip, scrubbing, inspector end-behavior/plane controls. Depends on 1 + the undo-merge work.
 3. **Embeddable runtime & live preview** — player refactor (per-cell clock, crossfade boundary, hold registry, pressable semantics, pause/back/skip), reconcile API, boot-once preview, media caching/lookahead. Depends on 1. This is where playback semantics become real.
 4. **Render pipeline & publish** — backend renderer, per-cell bake, shared hash cache, manifest, always-render export, preview proxy renders, quality knob, render badges. Depends on 1 + 3.
 5. **Action API formalization & live visuals** — def registry, prop metadata, Convert-command UI, live visual contract and first live visual actions, third-party surface. Depends on 1–4 (Convert-to-Clip is only meaningful once rendering exists).
@@ -375,7 +375,7 @@ Each phase should leave the editor shippable; sequencing can be revisited.
 - Per-branch pre-rendering for variable-bound props with enumerable domains.
 - Crossfade preview when scrubbing into the tail region.
 - "Clear all holds" convenience action.
-- Full multi-cell project timeline view (beyond the sequence rail).
+- Full multi-cell project timeline view.
 - Deeper z-interleaving between live and baked content (beyond the plane-conversion escape hatch).
 - Direct manipulation in the preview: move, scale, and type into elements in place (WYSIWYG editing).
 - Keyframes and automation (e.g. for audio), audio editing capabilities, and audio roles (panning and advanced treatment) — another epic.
