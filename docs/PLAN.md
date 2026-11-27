@@ -70,7 +70,7 @@ Bake-ability and lifecycle are two orthogonal axes — **baked vs. live** and **
 
 **Membership:**
 
-- **Lane 1:** text, pressables, live visuals, events, stop actions (non-visual actions have no pixels but share this lifecycle). Events remain one-off, fire-and-forget affairs (data calls, variable writes) — they opt into the timeline for timing, nothing more.
+- **Lane 1:** text, pressables, live visuals, events, stop actions (non-visual actions have no pixels but share this lifecycle). Events remain one-off/fire-and-forget (data calls, variable writes) — they opt into the timeline for timing, nothing more.
 - **Lane 2:** clip-plane media — video, audio, images — that ends after its authored time (looped or not; the renderer unrolls bounded loops).
 - **Lane 3:** anything marked "hold until cleared" — media, images, text, live visuals. Live by definition; excluded from the bake.
 
@@ -98,13 +98,15 @@ Exactly one cell timeline is active at a time, as today. There is no concurrent-
 
 `transitionTime` stays a **per-cell property**: the outgoing cell owns its boundary. It is not moved onto links.
 
+When the cell's timeline is playing (not scubbing/seeking): once the playhead reaches the end position, if the cell's normal behavior would advance to the next node, the timeline should subsequently show the next node instead of the current one, leaving preview uninterrupted and reflecting the real project. This auto-advance behavior should be a setting in the timeline's toolbar so an author can override it for editing purposes, keeping the timeline on the current cell and forcing playback to simply end.
+
 ### 3.2 Timeline pane
 
 A new wide pane below the flowchart contains:
 
 - **The per-cell timeline:** z-ordered tracks of actions, with a playhead, per-cell scrubbing (§3.4), and lane styling (§2). Z spans −1 to 9999 (default 5000) in one global stacking context shared across cells, so held elements keep their stacking downstream.
 - **The boundary handle:** a thin strip in the right edge of the timeline. When dragged, adjusts and grows in width to the transition to the next cell. Covers contents to reflect transition out.
-- **The timeline toolbar:** above the clips — snapping toggle, audio-while-scrubbing toggle (an editor setting, as in other NLEs), the **auto-generate button** (re-homed here; disabled until the cell qualifies, under the existing or equivalent post-refactor rules), zoom.
+- **The timeline toolbar:** above the clips — snapping toggle, audio-while-scrubbing toggle (an editor setting, as in other NLEs), the **auto-generate button** (re-homed here; disabled until the cell qualifies, under the existing or equivalent post-refactor rules), zoom, and **auto-advance preview**, which then mounts the next cell in the timeline.
 - **The hold strip** (§4): in downstream cells, read-only ghosts of potentially-active holds.
 - **Render badges** on cells (stale / rendering / ready), doubling as export-readiness (§7).
 
@@ -231,6 +233,8 @@ A Canvas + Web Audio runtime was considered and rejected as the primary path: (a
 - **Quality knob:** a preview resolution setting (Full / Half / Quarter of project resolution) in app preferences — the "controllable performance and quality" requirement.
 - **Boundary crossfades need no cache** — runtime dual-playback is identical in editor and published player, so they are inherently WYSIWYG. The parity surface is confined to intra-cell lane-2 compositing, which is exactly what the cache covers.
 - Rendered cells scrub with one decode instead of N — the cache makes scrubbing faster, not just truer.
+
+While not related to fidelity in the rendering sense, note that when playing, per §3, the timeline view _should accurately reflect the preview_. That means if the project advances to the next cell, so should the timeline (unless the author has specifically disabled this behavior).
 
 ### 7.2 The embeddable runtime
 
