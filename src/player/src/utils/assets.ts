@@ -15,3 +15,13 @@ export function assetUrl(fileName: string): string {
   }
   return store.project.projectPath + "/Assets/" + fileName;
 }
+
+/**
+ * URL for a caption file. Unlike other assets, captions always load from the
+ * project folder: browsers won't load WebVTT files from a different origin
+ * than the page, so they can't be hosted at a remote assets location.
+ */
+export function captionsUrl(fileName: string): string {
+  const store = getStore();
+  return store.project.projectPath + "/Assets/" + fileName;
+}

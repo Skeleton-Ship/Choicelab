@@ -297,7 +297,13 @@ fn write_project_files(
         for file_name in &referenced {
             let src = assets_src.join(file_name);
             if src.exists() {
-                let dest = assets_dest.join(file_name);
+                // Browsers only load WebVTT captions from the same origin as
+                // the page, so caption files always ship with the project
+                let dest = if file_name.to_ascii_lowercase().ends_with(".vtt") {
+                    project_subfolder.join("Assets").join(file_name)
+                } else {
+                    assets_dest.join(file_name)
+                };
                 if let Some(parent) = dest.parent() {
                     fs::create_dir_all(parent)?;
                 }
@@ -434,6 +440,36 @@ mod tests {
         );
         assert!(!Path::new(&format!("{}/unused.png", assets_dir)).exists());
         assert!(!Path::new(&format!("{}/project/Assets", export_dir)).exists());
+
+        let _ = fs::remove_dir_all(input);
+        let _ = fs::remove_dir_all(export_dir);
+    }
+
+    #[test]
+    fn export_puts_captions_with_project_when_custom() {
+        let input = temp_dir("export-input-captions");
+        let export_dir = temp_dir("export-out-captions");
+        fs::create_dir_all(format!("{}/Assets", input)).unwrap();
+        fs::write(format!("{}/Assets/used.vtt", input), "captions").unwrap();
+        fs::write(format!("{}/Assets/used.png", input), "used").unwrap();
+        let project_data =
+            r#"{"assets":[{"id":"a","fileName":"used.vtt"},{"id":"b","fileName":"used.png"}]}"#;
+        let assets_dir = format!("{}/my_story_assets", export_dir);
+
+        export_project_files(&input, project_data, &export_dir, Some(&assets_dir)).unwrap();
+
+        // Captions ship with the project, since browsers won't load WebVTT
+        // files from a different origin than the page
+        assert_eq!(
+            fs::read_to_string(format!("{}/project/Assets/used.vtt", export_dir)).unwrap(),
+            "captions"
+        );
+        assert!(!Path::new(&format!("{}/used.vtt", assets_dir)).exists());
+        // Other assets still land in the custom folder
+        assert_eq!(
+            fs::read_to_string(format!("{}/used.png", assets_dir)).unwrap(),
+            "used"
+        );
 
         let _ = fs::remove_dir_all(input);
         let _ = fs::remove_dir_all(export_dir);

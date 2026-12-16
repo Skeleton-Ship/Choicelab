@@ -2,7 +2,7 @@ import { ActionDone, ActionForPlayback } from "../typings";
 import { getStore } from "../store";
 import { registerMedia, mediaEnded } from "../media";
 import { setCaptionsSource } from "../captions";
-import { assetUrl } from "../utils/assets";
+import { assetUrl, captionsUrl } from "../utils/assets";
 
 const action = {
   render: (action: ActionForPlayback<"video">, done: ActionDone) => {
@@ -31,7 +31,7 @@ const action = {
     if (action.props.hasOwnProperty("endCell")) endCell = action.props.endCell;
 
     const vttUrl = action.props.captions
-      ? assetUrl(action.props.captions)
+      ? captionsUrl(action.props.captions)
       : null;
     setCaptionsSource(video, vttUrl);
 

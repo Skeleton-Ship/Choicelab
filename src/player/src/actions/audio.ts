@@ -1,7 +1,7 @@
 import { ActionDone, ActionForPlayback } from "../typings";
 import { registerMedia, mediaEnded } from "../media";
 import { setCaptionsSource } from "../captions";
-import { assetUrl } from "../utils/assets";
+import { assetUrl, captionsUrl } from "../utils/assets";
 
 const action = {
   render: (action: ActionForPlayback<"audio">, done: ActionDone) => {
@@ -15,7 +15,7 @@ const action = {
     }
 
     const vttUrl = action.props.captions
-      ? assetUrl(action.props.captions)
+      ? captionsUrl(action.props.captions)
       : null;
     setCaptionsSource(audio, vttUrl);
 
