@@ -1,5 +1,6 @@
 import { getStore } from "./store";
 import { getNode } from "./navigation";
+import { assetUrl } from "./utils/assets";
 import { Action, ActionOf, Cell } from "./schema/project";
 
 function isVideoAction(
@@ -63,8 +64,7 @@ export function preloadLookaheadVideos(cell: Cell) {
       if (!action.enabled || !isVideoAction(action)) return;
       if (!action.props.source) return;
 
-      const src =
-        store.project.projectPath + "/Assets/" + action.props.source;
+      const src = assetUrl(action.props.source);
       const video = document.createElement("video");
       video.setAttribute("src", src);
       video.setAttribute("playsinline", "");

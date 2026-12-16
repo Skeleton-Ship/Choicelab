@@ -6,7 +6,7 @@ import { stringify } from "../utils/stringify";
 import { getProjectWindowLabel } from "../utils/getProjectWindowLabel";
 import { loadPreviewFrame } from "./previewFrames";
 import { updatePreviewFonts } from "./updatePreviewFonts";
-import { resolveAssetsForPlayer } from "./resolveAssetsForPlayer";
+import { resolveAssetsForPreview } from "./resolveAssetsForPlayer";
 import { getProjectCachePath } from "../fs/projectCache";
 import { patchPlayerHTML, playerHTMLDefault, playerCSSDefault, playerJSDefault, getBackgroundColor } from "../fs/createWebDir";
 
@@ -36,9 +36,10 @@ export async function updatePreview() {
   const store = getStore();
   const port = getViewStore().previewPort;
   // Update project files in Tauri
-  // Resolve asset registry IDs back to filenames for the player
+  // Resolve asset registry IDs back to filenames for the player, and keep
+  // asset loading local (the preview server serves the project's own files)
   const projectPath = store.projectPath;
-  const playerProject = resolveAssetsForPlayer(store.project);
+  const playerProject = resolveAssetsForPreview(store.project);
   emit("update-preview", {
     projectPath: projectPath,
     projectLabel: getProjectWindowLabel(projectPath),

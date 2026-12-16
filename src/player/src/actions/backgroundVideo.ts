@@ -1,6 +1,7 @@
 import { ActionDone, ActionForPlayback } from "../typings";
 import { getStore } from "../store";
 import { ensureControlsEnabled, setControlState } from "../media/mediaControls";
+import { assetUrl } from "../utils/assets";
 
 const action = {
   render: (action: ActionForPlayback<"backgroundVideo">, done: ActionDone) => {
@@ -18,7 +19,7 @@ const action = {
       video.classList.remove("cl-lookahead");
     } else {
       video = document.createElement("video");
-      video.setAttribute("src", store.project.projectPath + "/Assets/" + action.props.source);
+      video.setAttribute("src", assetUrl(action.props.source ?? ""));
       video.setAttribute("playsinline", "");
     }
 

@@ -5,7 +5,7 @@
  * Keep it types-only (no imports, no runtime code), so importing it never
  * brings player code into the editor.
  *
- * Current schema version: 3
+ * Current schema version: 4
  */
 
 export interface Link {
@@ -149,9 +149,30 @@ export interface AppearanceSettings {
   aspectRatio: AspectRatio;
   customCSS: string;
 }
+/*
+ * Exporting
+ */
+/**
+ * Where a project's asset files live at playback: alongside the project data
+ * ("withProject"), or hosted at another location ("remote")
+ */
+export type ExportAssetsMode = "withProject" | "remote";
+export interface ExportingSettings {
+  assets: ExportAssetsMode;
+  /** Base URL of the location the exported assets folder is uploaded to; the
+   * player appends the assets folder name and the file name. Only used when
+   * assets is "remote". */
+  assetsBaseUrl: string;
+  /** The name of the folder assets were exported into, written into the
+   * project data at export time so the player can build URLs without knowing
+   * how folder names are derived. Not an author setting: absent from projects
+   * saved by the editor; the player falls back to "Assets" without it. */
+  assetsFolderName?: string;
+}
 export interface ProjectSettings {
   rememberHistory: boolean;
   appearance: AppearanceSettings;
+  exporting: ExportingSettings;
 }
 
 /*

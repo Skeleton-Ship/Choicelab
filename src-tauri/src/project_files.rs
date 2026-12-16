@@ -72,11 +72,15 @@ pub struct ExportFile {
 
 /// Export a project for the web: the player's files (`files`), plus the
 /// project data and the media it uses. Fonts are written separately.
+/// `assets_export_dir`, when set, copies the project's referenced assets into
+/// that folder instead of the export's `project` subfolder — for projects
+/// whose assets are hosted at another location.
 #[tauri::command]
 pub async fn export_project(
     project_path: String,
     project_data: String,
     export_dir: String,
+    assets_export_dir: Option<String>,
     files: Vec<ExportFile>,
 ) -> Result<(), FileError> {
     if files.iter().any(|file| !is_plain_segment(&file.name)) {
@@ -90,7 +94,13 @@ pub async fn export_project(
         for file in &files {
             create_text_file(&file.name, &file.contents, &export_dir).map_err(to_error)?;
         }
-        export_project_files(&project_path, &project_data, &export_dir).map_err(to_error)
+        export_project_files(
+            &project_path,
+            &project_data,
+            &export_dir,
+            assets_export_dir.as_deref(),
+        )
+        .map_err(to_error)
     })
     .await
 }

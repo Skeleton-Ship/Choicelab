@@ -1,10 +1,11 @@
 import { AppearanceSettings } from "./schema/project";
+import { assetUrl } from "./utils/assets";
 
 function scaledPx(value: string): string {
   return value.startsWith("var(") ? value : `calc(${value}px * var(--cl-scale, 1))`;
 }
 
-export function generateAppearanceCSS(appearance: AppearanceSettings, projectPath: string): string {
+export function generateAppearanceCSS(appearance: AppearanceSettings): string {
   const fontFallback = "var(--cl-font-family-base)";
   let css = ":root {\n";
 
@@ -52,7 +53,7 @@ export function generateAppearanceCSS(appearance: AppearanceSettings, projectPat
   if (appearance.background) {
     const bg = appearance.background;
     if (bg.color) css += `  --cl-background-color: ${bg.color};\n`;
-    if (bg.file) css += `  --cl-background-image: url('${projectPath}/Assets/${bg.file}');\n`;
+    if (bg.file) css += `  --cl-background-image: url('${assetUrl(bg.file)}');\n`;
     if (bg.size) css += `  --cl-background-size: ${bg.size};\n`;
   }
 

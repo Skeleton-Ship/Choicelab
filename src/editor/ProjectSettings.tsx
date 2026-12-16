@@ -18,7 +18,7 @@ import {
 } from "./settings/settingsUndo";
 const appWindow = getCurrentWebviewWindow();
 
-type PaneId = "general" | "appearance";
+type PaneId = "general" | "appearance" | "exporting";
 
 // Z on the keyboard's layout, or the physical Z key on layouts without Latin
 // letters (as menu shortcuts match; see menuShortcuts.ts)
@@ -31,6 +31,7 @@ function isZKey(e: KeyboardEvent) {
 export const PANE_HEIGHTS: Record<PaneId, number> = {
   general: 210,
   appearance: 600,
+  exporting: 360,
 };
 
 async function setWindowSize(paneId: PaneId) {
@@ -126,11 +127,13 @@ export function ProjectSettings(props: { startingPane: PaneId }) {
                   setPaneId(id);
                 }}
               >
-                {pane.id === "general" ? (
-                  <GearIcon size={50} />
-                ) : pane.id === "appearance" ? (
-                  <PaintbrushIcon size={50} />
-                ) : null}
+                {
+                  pane.id === "general" ? (
+                    <GearIcon size={50} />
+                  ) : pane.id === "appearance" ? (
+                    <PaintbrushIcon size={50} />
+                  ) : pane.id === "exporting" ? null : null // then export it from shared/ColorIcon.tsx and render it here // Icon stub: add Icon-Exporting.svg to src/assets/icons/color/,
+                }
                 <span>{pane.label}</span>
               </button>
             );
@@ -146,9 +149,7 @@ export function ProjectSettings(props: { startingPane: PaneId }) {
             aria-labelledby={`tab-${pane.id}`}
             hidden={paneId === pane.id ? false : true}
           >
-            {pane.id === paneId ? (
-              <SettingsPane id={pane.id} />
-            ) : null}
+            {pane.id === paneId ? <SettingsPane id={pane.id} /> : null}
           </div>
         );
       })}

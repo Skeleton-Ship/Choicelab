@@ -6,7 +6,7 @@ import { getProjectSettingsWindow } from "./getProjectSettingsWindow";
 import { PANE_HEIGHTS } from "../ProjectSettings";
 
 export async function openProjectSettings(
-  pane: "general" | "appearance" = "general"
+  pane: "general" | "appearance" | "exporting" = "general"
 ) {
   const store = getStore();
   const projectPath = store.projectPath;

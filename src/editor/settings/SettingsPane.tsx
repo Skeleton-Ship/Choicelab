@@ -1,5 +1,6 @@
 import { SettingBoolean } from "./SettingBoolean";
 import { SettingsAppearance } from "./_CUSTOM_SettingsAppearance/SettingsAppearance";
+import { SettingsExporting } from "./_CUSTOM_SettingsExporting/SettingsExporting";
 import {
   BooleanProjectSettingName,
   ProjectSettingsPane,
@@ -25,6 +26,8 @@ export function SettingsPane(props: { id: ProjectSettingsPane["id"] }) {
             );
           case "__CUSTOM__ProjectAppearance":
             return <SettingsAppearance />;
+          case "__CUSTOM__ProjectExporting":
+            return <SettingsExporting />;
         }
       })}
     </>

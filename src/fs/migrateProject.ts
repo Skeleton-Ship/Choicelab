@@ -26,8 +26,9 @@ import internalActionDefs from "../editor/inspector/functions/internalActionDefs
  * 3: Player-specific props (`extendedProps`) and settings (`settings.player`) flattened
  *    into the action's props and the cell/project settings. Text contents and button
  *    labels are rich text (Portable Text), so they can include variables.
+ * 4: Project settings gained `settings.exporting` (asset location for exports).
  */
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 // The only player that has ever existed; all player-specific data is keyed under it
 const LEGACY_PLAYER_ID = "choicelab-player-html5";
@@ -232,6 +233,20 @@ function migrateToV3(project: LegacyProject): Project {
 }
 
 /*
+ * 3 -> 4
+ */
+function migrateToV4(project: Project): Project {
+  return {
+    ...project,
+    schemaVersion: 4,
+    settings: {
+      ...project.settings,
+      exporting: project.settings.exporting ?? createProjectSettings().exporting,
+    },
+  };
+}
+
+/*
  * Rich text
  */
 
@@ -281,6 +296,7 @@ export function isFromNewerVersion(project: Project | LegacyProject): boolean {
 export function migrateProject(project: Project | LegacyProject): Project {
   let legacy = project as LegacyProject;
   if (getSchemaVersion(legacy) < 2) legacy = migrateToV2(legacy);
-  if (getSchemaVersion(legacy) < 3) return migrateToV3(legacy);
-  return project as Project;
+  if (getSchemaVersion(legacy) < 3) legacy = migrateToV3(legacy) as LegacyProject;
+  if (getSchemaVersion(legacy) < 4) return migrateToV4(legacy as Project);
+  return legacy as Project;
 }

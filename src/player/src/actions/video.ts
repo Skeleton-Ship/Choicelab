@@ -2,6 +2,7 @@ import { ActionDone, ActionForPlayback } from "../typings";
 import { getStore } from "../store";
 import { registerMedia, mediaEnded } from "../media";
 import { setCaptionsSource } from "../captions";
+import { assetUrl } from "../utils/assets";
 
 const action = {
   render: (action: ActionForPlayback<"video">, done: ActionDone) => {
@@ -19,7 +20,7 @@ const action = {
       video.classList.remove("cl-lookahead");
     } else {
       video = document.createElement("video");
-      video.setAttribute("src", store.project.projectPath + "/Assets/" + action.props.source);
+      video.setAttribute("src", assetUrl(action.props.source ?? ""));
       video.setAttribute("playsinline", "");
     }
 
@@ -30,7 +31,7 @@ const action = {
     if (action.props.hasOwnProperty("endCell")) endCell = action.props.endCell;
 
     const vttUrl = action.props.captions
-      ? store.project.projectPath + "/Assets/" + action.props.captions
+      ? assetUrl(action.props.captions)
       : null;
     setCaptionsSource(video, vttUrl);
 

@@ -1,13 +1,12 @@
 import { ActionDone, ActionForPlayback } from "../typings";
-import { getStore } from "../store";
 import { registerMedia, mediaEnded } from "../media";
 import { setCaptionsSource } from "../captions";
+import { assetUrl } from "../utils/assets";
 
 const action = {
   render: (action: ActionForPlayback<"audio">, done: ActionDone) => {
-    const store = getStore();
     let audio = document.createElement("audio");
-    const src = store.project.projectPath + "/Assets/" + action.props.source;
+    const src = assetUrl(action.props.source ?? "");
     audio.setAttribute("src", src);
     audio.setAttribute("playsinline", "");
     let endCell = false;
@@ -16,7 +15,7 @@ const action = {
     }
 
     const vttUrl = action.props.captions
-      ? store.project.projectPath + "/Assets/" + action.props.captions
+      ? assetUrl(action.props.captions)
       : null;
     setCaptionsSource(audio, vttUrl);
 

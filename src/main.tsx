@@ -438,7 +438,7 @@ async function init() {
       // Create web folder
       createWebDir(store.projectPath, label);
     } else if (windowType === "projectSettings") {
-      const pane = urlParams.get("pane") as "general" | "appearance";
+      const pane = urlParams.get("pane") as "general" | "appearance" | "exporting";
       elements = <ProjectSettings startingPane={pane} />;
     }
   }

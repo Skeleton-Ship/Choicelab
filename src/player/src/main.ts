@@ -164,11 +164,7 @@ function Choicelab() {
           // Set appearance based on project settings
           const appearance = json.settings?.appearance;
           if (appearance) {
-            const projectPath = window.__CHOICELAB__.project.projectPath;
-            const appearanceCSS = generateAppearanceCSS(
-              appearance,
-              projectPath
-            );
+            const appearanceCSS = generateAppearanceCSS(appearance);
             const styleEl = document.createElement("style");
             styleEl.textContent = appearanceCSS;
             document.head.appendChild(styleEl);

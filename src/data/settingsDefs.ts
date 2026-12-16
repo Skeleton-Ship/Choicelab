@@ -5,7 +5,7 @@ export interface SettingDef<T> {
   label: string;
   labelSuffix?: string;
   description?: string;
-  type: "boolean" | "number" | "__CUSTOM__ProjectAppearance";
+  type: "boolean" | "number" | "__CUSTOM__ProjectAppearance" | "__CUSTOM__ProjectExporting";
   default: T;
 }
 type SettingDefs<T> = { [K in keyof T]: SettingDef<T[K]> };
@@ -15,7 +15,7 @@ export type BooleanProjectSettingName = {
 
 export interface ProjectSettingsPane {
   label: string;
-  id: "general" | "appearance";
+  id: "general" | "appearance" | "exporting";
   description: string;
   settings: Array<keyof ProjectSettings>;
 }
@@ -47,6 +47,12 @@ export const projectSettingsPanes: Array<ProjectSettingsPane> = [
     description: "",
     settings: ["appearance"],
   },
+  {
+    label: "Exporting",
+    id: "exporting",
+    description: "",
+    settings: ["exporting"],
+  },
 ];
 
 export const projectSettingsDefs: SettingDefs<ProjectSettings> = {
@@ -55,6 +61,14 @@ export const projectSettingsDefs: SettingDefs<ProjectSettings> = {
     description: "Playback will resume from the last cell seen.",
     type: "boolean",
     default: true,
+  },
+  exporting: {
+    label: "",
+    type: "__CUSTOM__ProjectExporting",
+    default: {
+      assets: "withProject",
+      assetsBaseUrl: "",
+    },
   },
   appearance: {
     label: "",

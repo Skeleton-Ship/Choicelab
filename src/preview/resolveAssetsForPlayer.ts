@@ -44,3 +44,18 @@ export function resolveAssetsForPlayer(project: Project): Project {
 
   return resolved;
 }
+
+/**
+ * Like resolveAssetsForPlayer, for the editor's preview pane. The preview
+ * always loads assets locally from the project folder (the preview server
+ * serves them from there), so the exporting settings are reset to defaults —
+ * the author's remote location may not have any assets uploaded yet.
+ */
+export function resolveAssetsForPreview(project: Project): Project {
+  const resolved = resolveAssetsForPlayer(project);
+  resolved.settings.exporting = {
+    assets: "withProject",
+    assetsBaseUrl: "",
+  };
+  return resolved;
+}

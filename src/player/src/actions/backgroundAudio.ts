@@ -1,12 +1,13 @@
 import { ActionDone, ActionForPlayback } from "../typings";
 import { getStore } from "../store";
 import { ensureControlsEnabled, setControlState } from "../media/mediaControls";
+import { assetUrl } from "../utils/assets";
 
 const action = {
   render: (action: ActionForPlayback<"backgroundAudio">, done: ActionDone) => {
     const store = getStore();
     const audio = document.createElement("audio");
-    const src = store.project.projectPath + "/Assets/" + action.props.source;
+    const src = assetUrl(action.props.source ?? "");
     audio.setAttribute("src", src);
     if (action.props.loop) audio.loop = true;
     audio.classList.add("cl-background-media");

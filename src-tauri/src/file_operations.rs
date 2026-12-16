@@ -249,11 +249,21 @@ pub fn get_preview_path(app: &AppHandle, project_path: &str) -> Option<PathBuf> 
     crate::project_cache::project_cache_dir(app, project_path).map(|dir| dir.join("Preview"))
 }
 
+/// Where a project's asset files get copied, if anywhere
+pub enum AssetDestination {
+    /// Don't copy assets; the preview server serves them from the project folder
+    None,
+    /// Into the output's `project` subfolder, next to project.json
+    WithProject,
+    /// Into a separate folder, for projects whose assets are hosted elsewhere
+    Custom(PathBuf),
+}
+
 fn write_project_files(
     input_folder: &Path,
     project_data: &str,
     output_dir: &PathBuf,
-    include_assets: bool,
+    assets: AssetDestination,
 ) -> std::io::Result<()> {
     let project_subfolder = output_dir.join("project");
     fs::create_dir_all(&project_subfolder)?;
@@ -267,12 +277,16 @@ fn write_project_files(
     }
     fs::rename(&project_json_temp, &project_json_path)?;
 
-    if include_assets {
+    let assets_dest = match assets {
+        AssetDestination::None => None,
+        AssetDestination::WithProject => Some(project_subfolder.join("Assets")),
+        AssetDestination::Custom(dir) => Some(dir),
+    };
+    if let Some(assets_dest) = assets_dest {
         let assets_src = input_folder.join("Assets");
         if !assets_src.exists() {
             return Ok(());
         }
-        let assets_dest = project_subfolder.join("Assets");
         let referenced: HashSet<String> = serde_json::from_str::<serde_json::Value>(project_data)
             .ok()
             .and_then(|v| v["assets"].as_array().cloned())
@@ -310,15 +324,25 @@ pub fn load_preview_files(
         }
     };
     // Assets aren't copied: the preview server serves them from the project folder
-    write_project_files(Path::new(input_folder), project_data, &output_dir, false)
+    write_project_files(
+        Path::new(input_folder),
+        project_data,
+        &output_dir,
+        AssetDestination::None,
+    )
 }
 
 pub fn export_project_files(
     input_folder: &str,
     project_data: &str,
     export_dir: &str,
+    assets_export_dir: Option<&str>,
 ) -> std::io::Result<()> {
-    write_project_files(Path::new(input_folder), project_data, &PathBuf::from(export_dir), true)
+    let assets = match assets_export_dir {
+        Some(dir) => AssetDestination::Custom(PathBuf::from(dir)),
+        None => AssetDestination::WithProject,
+    };
+    write_project_files(Path::new(input_folder), project_data, &PathBuf::from(export_dir), assets)
 }
 
 pub fn handle_file_associations(app: AppHandle, files: Vec<PathBuf>) {
@@ -389,5 +413,48 @@ mod tests {
         assert!(started.elapsed().as_millis() < 50);
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).unwrap();
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn export_puts_assets_in_custom_folder() {
+        let input = temp_dir("export-input");
+        let export_dir = temp_dir("export-out");
+        fs::create_dir_all(format!("{}/Assets", input)).unwrap();
+        fs::write(format!("{}/Assets/used.png", input), "used").unwrap();
+        fs::write(format!("{}/Assets/unused.png", input), "unused").unwrap();
+        let project_data = r#"{"assets":[{"id":"a","fileName":"used.png"}]}"#;
+        let assets_dir = format!("{}/my_story_assets", export_dir);
+
+        export_project_files(&input, project_data, &export_dir, Some(&assets_dir)).unwrap();
+
+        // Referenced assets land in the custom folder, not the export's project folder
+        assert_eq!(
+            fs::read_to_string(format!("{}/used.png", assets_dir)).unwrap(),
+            "used"
+        );
+        assert!(!Path::new(&format!("{}/unused.png", assets_dir)).exists());
+        assert!(!Path::new(&format!("{}/project/Assets", export_dir)).exists());
+
+        let _ = fs::remove_dir_all(input);
+        let _ = fs::remove_dir_all(export_dir);
+    }
+
+    #[test]
+    fn export_puts_assets_with_project_by_default() {
+        let input = temp_dir("export-input-default");
+        let export_dir = temp_dir("export-out-default");
+        fs::create_dir_all(format!("{}/Assets", input)).unwrap();
+        fs::write(format!("{}/Assets/used.png", input), "used").unwrap();
+        let project_data = r#"{"assets":[{"id":"a","fileName":"used.png"}]}"#;
+
+        export_project_files(&input, project_data, &export_dir, None).unwrap();
+
+        assert_eq!(
+            fs::read_to_string(format!("{}/project/Assets/used.png", export_dir)).unwrap(),
+            "used"
+        );
+
+        let _ = fs::remove_dir_all(input);
+        let _ = fs::remove_dir_all(export_dir);
     }
 }
