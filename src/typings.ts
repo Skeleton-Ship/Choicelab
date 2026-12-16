@@ -6,6 +6,7 @@ import type {
   ActionPropValue,
   AnyNode,
   AppearanceSettings,
+  EndingSettings,
   ExportingSettings,
   Project,
   ProjectSettings,
@@ -78,13 +79,16 @@ export type HistoryEntry =
 export type ProjectSettingKey =
   | BooleanProjectSettingName
   | `appearance.${keyof AppearanceSettings}`
-  | `exporting.${keyof ExportingSettings}`;
+  | `exporting.${keyof ExportingSettings}`
+  | `ending.${keyof EndingSettings}`;
 type ProjectSettingValues = {
   [K in BooleanProjectSettingName]: ProjectSettings[K];
 } & {
   [K in keyof AppearanceSettings as `appearance.${K}`]: AppearanceSettings[K];
 } & {
   [K in keyof ExportingSettings as `exporting.${K}`]: ExportingSettings[K];
+} & {
+  [K in keyof EndingSettings as `ending.${K}`]: EndingSettings[K];
 };
 export type ProjectSettingValue<K extends ProjectSettingKey = ProjectSettingKey> =
   ProjectSettingValues[K];

@@ -29,7 +29,7 @@ function isZKey(e: KeyboardEvent) {
 
 /** The window's height for each pane. */
 export const PANE_HEIGHTS: Record<PaneId, number> = {
-  general: 210,
+  general: 250,
   appearance: 600,
   exporting: 360,
 };

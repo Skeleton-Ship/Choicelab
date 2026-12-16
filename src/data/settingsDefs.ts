@@ -5,7 +5,7 @@ export interface SettingDef<T> {
   label: string;
   labelSuffix?: string;
   description?: string;
-  type: "boolean" | "number" | "__CUSTOM__ProjectAppearance" | "__CUSTOM__ProjectExporting";
+  type: "boolean" | "number" | "__CUSTOM__ProjectAppearance" | "__CUSTOM__ProjectExporting" | "__CUSTOM__ProjectEnding";
   default: T;
 }
 type SettingDefs<T> = { [K in keyof T]: SettingDef<T[K]> };
@@ -39,7 +39,7 @@ export const projectSettingsPanes: Array<ProjectSettingsPane> = [
     label: "General",
     id: "general",
     description: "",
-    settings: ["rememberHistory"],
+    settings: ["rememberHistory", "ending"],
   },
   {
     label: "Appearance",
@@ -61,6 +61,13 @@ export const projectSettingsDefs: SettingDefs<ProjectSettings> = {
     description: "Playback will resume from the last cell seen.",
     type: "boolean",
     default: true,
+  },
+  ending: {
+    label: "",
+    type: "__CUSTOM__ProjectEnding",
+    default: {
+      action: "doNothing",
+    },
   },
   exporting: {
     label: "",

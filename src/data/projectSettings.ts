@@ -1,5 +1,6 @@
 import {
   AppearanceSettings,
+  EndingSettings,
   ExportingSettings,
   ProjectSettingKey,
   ProjectSettingValue,
@@ -9,10 +10,12 @@ import { BooleanProjectSettingName } from "./settingsDefs";
 
 const APPEARANCE_PREFIX = "appearance.";
 const EXPORTING_PREFIX = "exporting.";
+const ENDING_PREFIX = "ending.";
 
 type ParsedKey =
   | { group: "appearance"; name: keyof AppearanceSettings }
   | { group: "exporting"; name: keyof ExportingSettings }
+  | { group: "ending"; name: keyof EndingSettings }
   | { group: "general"; name: BooleanProjectSettingName };
 
 function parseKey(key: ProjectSettingKey): ParsedKey {
@@ -28,6 +31,12 @@ function parseKey(key: ProjectSettingKey): ParsedKey {
       name: key.slice(EXPORTING_PREFIX.length) as keyof ExportingSettings,
     };
   }
+  if (key.startsWith(ENDING_PREFIX)) {
+    return {
+      group: "ending",
+      name: key.slice(ENDING_PREFIX.length) as keyof EndingSettings,
+    };
+  }
   return { group: "general", name: key as BooleanProjectSettingName };
 }
 
@@ -41,7 +50,9 @@ export function getProjectSetting<K extends ProjectSettingKey>(
       ? settings.appearance[parsed.name]
       : parsed.group === "exporting"
         ? settings.exporting[parsed.name]
-        : settings[parsed.name];
+        : parsed.group === "ending"
+          ? settings.ending[parsed.name]
+          : settings[parsed.name];
   return value as ProjectSettingValue<K>;
 }
 
@@ -59,6 +70,9 @@ export function setProjectSetting<K extends ProjectSettingKey>(
     (settings.exporting as Record<keyof ExportingSettings, unknown>)[
       parsed.name
     ] = value;
+  } else if (parsed.group === "ending") {
+    (settings.ending as Record<keyof EndingSettings, unknown>)[parsed.name] =
+      value;
   } else {
     (settings as Record<BooleanProjectSettingName, unknown>)[parsed.name] =
       value;

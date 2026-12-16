@@ -8,9 +8,10 @@ import { initCaptionContainer } from "./captions";
 import { dirname } from "./utils/path";
 import { forceReflow } from "./utils/forceReflow";
 import { generateAppearanceCSS } from "./appearance";
+import { startingValueFor } from "./variables";
 import { enableAutoplay, registerAutoplayQualifier } from "./autoplay";
 import { ActionForPlayback } from "./typings";
-import { Project, VariableValue } from "./schema/project";
+import { Project } from "./schema/project";
 
 interface InitProps {
   path: string; // URL of the project's JSON file
@@ -99,35 +100,11 @@ function Choicelab() {
           // Add starting values to variables
           const playbackVars = window.__CHOICELAB__.playback.variables;
           window.__CHOICELAB__.project.variables.items.forEach((thisVar) => {
-            let startingValue: VariableValue | undefined;
-            switch (thisVar.varType) {
-              case "string":
-                if (typeof thisVar.startingValue === "undefined") {
-                  startingValue = "";
-                } else {
-                  startingValue = thisVar.startingValue;
-                }
-                break;
-              case "number":
-                if (typeof thisVar.startingValue === "undefined") {
-                  startingValue = NaN;
-                } else {
-                  startingValue = thisVar.startingValue;
-                }
-                break;
-              case "boolean":
-                if (typeof thisVar.startingValue === "undefined") {
-                  startingValue = true;
-                } else {
-                  startingValue = thisVar.startingValue;
-                }
-                break;
-            }
             playbackVars.items.push({
               id: thisVar.id,
               type: thisVar.varType,
               name: thisVar.name,
-              value: startingValue,
+              value: startingValueFor(thisVar),
             });
           });
           // Add parent cell IDs to actions

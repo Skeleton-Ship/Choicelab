@@ -242,6 +242,7 @@ function migrateToV4(project: Project): Project {
     settings: {
       ...project.settings,
       exporting: project.settings.exporting ?? createProjectSettings().exporting,
+      ending: project.settings.ending ?? createProjectSettings().ending,
     },
   };
 }

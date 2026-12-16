@@ -3,6 +3,8 @@ import { getStore } from "./store";
 import { log, warn, error } from "./logging";
 import { runCell } from "./cell";
 import { runBranch } from "./branch";
+import { clearHistory } from "./history";
+import { resetVariablesToStartingValues } from "./variables";
 
 export function getSequenceStart(sequence: Sequence) {
   let startNode;
@@ -40,6 +42,47 @@ export function getNode(nodeId: string): AnyNode | false {
   return foundNode;
 }
 
+/**
+ * Returns the story to its start (Project Settings → General → "Return to
+ * start"), beginning a fresh playthrough: playback state, variables, and
+ * history are reset the way a fresh load would be, and background media from
+ * the finished playthrough is stopped so it doesn't stack on the next one.
+ */
+function returnToStart() {
+  const store = getStore();
+  // A cell that just played set currentCell; clearing it both permits the
+  // start cell to play again and marks that a restart is underway. If the
+  // story ends again before any cell plays (a start path that dead-ends
+  // without reaching a cell), the guard in navigate() stops instead of
+  // restarting in a tight loop.
+  store.playback.currentCell = "";
+  store.playback.history.points = [];
+  store.playback.history.cursor = -1;
+  // The finished playthrough isn't remembered, so playback won't resume from it
+  clearHistory();
+  resetVariablesToStartingValues();
+  // Stop background media, which otherwise persists across cells by design
+  store.playback.rootEl
+    .querySelectorAll(".cl-background-media")
+    .forEach((el) => {
+      (el as HTMLMediaElement).pause();
+      el.parentNode?.removeChild(el);
+    });
+  store.playback.backgroundAudio = {};
+  store.playback.backgroundVideo = {};
+  store.playback.media.pendingBackgroundMedia = [];
+  const startNode = getSequenceStart(store.project.sequences[0]);
+  if (!startNode) {
+    warn("No starting node found, so the project can't return to start.");
+    return;
+  }
+  if (startNode.type === "cell") {
+    navigate(startNode, true);
+  } else {
+    navigate(startNode);
+  }
+}
+
 export function navigate(item: AnyNode, forceStart?: boolean) {
   let nextNodeId = "";
   switch (item.type) {
@@ -58,7 +101,17 @@ export function navigate(item: AnyNode, forceStart?: boolean) {
       break;
   }
   if (nextNodeId === "") {
-    log(`End of project path.`);
+    const store = getStore();
+    const ending = store.project.settings?.ending;
+    // currentCell is empty when no cell has played since the last restart,
+    // i.e. the start path dead-ends before reaching a cell; restarting then
+    // would loop forever without playing anything
+    if (ending?.action === "returnToStart" && store.playback.currentCell !== "") {
+      log("End of project path. Returning to start.");
+      returnToStart();
+    } else {
+      log(`End of project path.`);
+    }
     return;
   }
   const nextNode = getNode(nextNodeId);

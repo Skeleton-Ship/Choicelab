@@ -173,6 +173,14 @@ export interface ProjectSettings {
   rememberHistory: boolean;
   appearance: AppearanceSettings;
   exporting: ExportingSettings;
+  ending: EndingSettings;
+}
+
+/** What the player does when the story reaches its end: stop ("doNothing"),
+ * or return to the story's start ("returnToStart") */
+export type ProjectEndingAction = "doNothing" | "returnToStart";
+export interface EndingSettings {
+  action: ProjectEndingAction;
 }
 
 /*
