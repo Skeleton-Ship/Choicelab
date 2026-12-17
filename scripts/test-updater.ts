@@ -3,10 +3,10 @@
  * check, the toolbar's "Update Ready" button, and Check for Updates... without
  * publishing a release.
  *
- *   bun run dev:update-available
- *   bun run dev:update-unsupported
- *   bun run dev:update-up-to-date
- *   bun run dev:update-offline
+ *   npm run dev:update-available
+ *   npm run dev:update-unsupported
+ *   npm run dev:update-up-to-date
+ *   npm run dev:update-offline
  *
  * To switch scenarios, quit and rerun with another one.
  *
@@ -14,6 +14,9 @@
  * tests the failure path without installing anything. Don't point this at real
  * artifacts: installing over a dev build isn't supported.
  */
+
+import { spawn } from "child_process";
+import { createServer } from "http";
 
 const PORT = 1430;
 
@@ -50,7 +53,9 @@ function manifest(scenario: Scenario) {
 }
 
 function printScenarios(current?: Scenario) {
-  console.log("\n[updater] Scenarios (run with bun run dev:update-<scenario>):");
+  console.log(
+    "\n[updater] Scenarios (run with npm run dev:update-<scenario>):"
+  );
   for (const [name, description] of Object.entries(SCENARIOS)) {
     const marker = name === current ? "→" : " ";
     console.log(`[updater]  ${marker} ${name.padEnd(11)} ${description}`);
@@ -66,20 +71,22 @@ if (!isScenario(arg)) {
 }
 const scenario: Scenario = arg;
 
-Bun.serve({
-  port: PORT,
-  hostname: "127.0.0.1",
-  fetch(req) {
-    if (new URL(req.url).pathname !== "/latest.json") {
-      return new Response("Not found", { status: 404 });
-    }
-    console.log(`[updater] Served "${scenario}"`);
-    if (scenario === "offline") {
-      return new Response("Unavailable", { status: 503 });
-    }
-    return Response.json(manifest(scenario));
-  },
+const server = createServer((req, res) => {
+  const pathname = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`)
+    .pathname;
+  if (pathname !== "/latest.json") {
+    res.writeHead(404).end("Not found");
+    return;
+  }
+  console.log(`[updater] Served "${scenario}"`);
+  if (scenario === "offline") {
+    res.writeHead(503).end("Unavailable");
+    return;
+  }
+  res.writeHead(200, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(manifest(scenario)));
 });
+server.listen(PORT, "127.0.0.1");
 
 printScenarios(scenario);
 
@@ -91,8 +98,14 @@ const config = {
   },
 };
 
-const app = Bun.spawn(
-  ["bun", "run", "tauri", "dev", "--config", JSON.stringify(config)],
+// The "--" keeps npm from interpreting the tauri flags as its own. On Windows
+// npm is npm.cmd, which spawn won't resolve without the extension.
+const app = spawn(
+  process.platform === "win32" ? "npm.cmd" : "npm",
+  ["run", "tauri", "--", "dev", "--config", JSON.stringify(config)],
   { stdio: ["inherit", "inherit", "inherit"] }
 );
-process.exit(await app.exited);
+app.on("exit", (code) => {
+  server.close();
+  process.exit(code ?? 1);
+});

@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+#!/usr/bin/env node
 /**
  * Generates a trimmed GloVe vocabulary JSON for variable name classification.
  *
@@ -6,9 +6,9 @@
  * no duplication required.
  *
  * Usage (via package.json scripts):
- *   bun run gen-vocab                  # build-time check / interactive download
- *   bun run gen-vocab -- file.txt      # use an already-extracted GloVe .txt file
- *   bun run gen-vocab -- file.txt out  # custom output path
+ *   npm run gen-vocab                  # build-time check / interactive download
+ *   npm run gen-vocab -- file.txt      # use an already-extracted GloVe .txt file
+ *   npm run gen-vocab -- file.txt out  # custom output path
  *
  * Adjust TOP_N to tune the output size (~400 chars/entry in compact JSON):
  *   TOP_N = 30 000  →  ~12 MB
@@ -31,7 +31,7 @@ const GLOVE_URL = "https://nlp.stanford.edu/data/glove.6B.zip";
 const GLOVE_FILENAME = "glove.6B.50d.txt";
 const TOP_N = 50_000;
 const OUTPUT_DEFAULT = join(
-  import.meta.dir,
+  import.meta.dirname,
   "../../src/assets/embeddings/vocab.json"
 );
 
@@ -229,7 +229,7 @@ async function main(): Promise<void> {
       "gen-vocab: WARNING — The vocabulary file used for automatic branching logic is empty.\n" +
         "  Variable name classification will fall back to 'path' for all inputs.\n" +
         "  To generate real embeddings, run interactively:\n" +
-        "    bun run gen-vocab"
+        "    npm run gen-vocab"
     );
     return;
   }
@@ -243,7 +243,7 @@ async function main(): Promise<void> {
   );
   const answer = prompt("Download now (~822 MB)? [y/N] ") ?? "";
   if (answer.trim().toLowerCase() !== "y") {
-    console.log("Skipped. Run 'bun run gen-vocab' again when ready.");
+    console.log("Skipped. Run 'npm run gen-vocab' again when ready.");
     return;
   }
 

@@ -1,7 +1,7 @@
 {
   "build": {
-    "beforeDevCommand": "bun run preDev",
-    "beforeBuildCommand": "bun run preBuild",
+    "beforeDevCommand": "npm run preDev",
+    "beforeBuildCommand": "npm run preBuild",
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420"
   },

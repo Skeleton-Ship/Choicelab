@@ -17,27 +17,27 @@ Development requires macOS 13.5 and newer, or Windows 11:
 1. Follow Tauri's guide for [setup on macOS\*](https://v2.tauri.app/start/prerequisites/#macos) or [setup on Windows\*\*](https://v2.tauri.app/start/prerequisites/#windows). Then, continue reading there to [install Rust and Node.js](https://v2.tauri.app/start/prerequisites/#rust).
    - \* **Mac developers**: [Install the Xcode app](https://developer.apple.com/xcode/), _not_ just the command line tools. Tauri's docs state otherwise, but you'll need the full app because Choicelab uses some Objective-C.
    - \*\* **Windows developers**: When installing Rust, make sure you select the **MSVC** toolchain (`x86_64-pc-windows-msvc`, "default host triple" in the installer dialog). Don't use `-gnu`, which will result in Choicelab failing to compile. You can check that the correct toolchain is installed with `rustup show`.
-2. Install [Bun](https://bun.sh/package-manager); you can run `bun` to see if you already have it installed.
+2. Node.js includes npm, which this project uses to manage JavaScript dependencies; you can run `npm` to see if you already have it installed.
 3. Install [Git](https://git-scm.com/install), if you don't have it already. Any installation method should work.
 4. **If you're using Windows on ARM**, two extra tools are required:
    - In the Visual Studio installer, go to Modify -> Individual Components, and select **"MSVC v143 - VS 2022 C++ ARM64/ARM64EC build tools (Latest)"**.
    - [Install LLVM for Windows on ARM](https://github.com/llvm/llvm-project/releases) — download the `woa64` installer and select "Add LLVM to the system PATH" during setup. This is required by the `ring` cryptography crate, which MSVC alone can't compile on ARM64.
-5. Navigate to this repo in your terminal, then install dependencies with `bun install-all`.
+5. Navigate to this repo in your terminal, then install dependencies with `npm run install-all`.
 
 ## Development
 
 Once you're in the repo, you'll probably use these commands most:
 
 ```bash
-bun install-all     # Install all dependencies for Rust + Node
-bun dev             # Run the app locally, with hot reloading (dev server on port 1420); also rebuilds the player (see below) whenever its source has changed
-bun run dev:update-available # Run the app against a fake update server; also -unsupported, -up-to-date, -offline (see scripts/test-updater.ts)
-bun run typecheck   # Type-check the frontend and player
-bun lint            # Run ESLint over src/
-bun clean           # Run cargo clean; use this when Rust won't compile after big changes
+npm run install-all # Install all dependencies for Rust + Node
+npm run dev         # Run the app locally, with hot reloading (dev server on port 1420); also rebuilds the player (see below) whenever its source has changed
+npm run dev:update-available # Run the app against a fake update server; also -unsupported, -up-to-date, -offline (see scripts/test-updater.ts)
+npm run typecheck   # Type-check the frontend and player
+npm run lint        # Run ESLint over src/
+npm run clean       # Run cargo clean; use this when Rust won't compile after big changes
 ```
 
-In Choicelab, authors build flowcharts of **cells** (content nodes) and **branches** (conditional logic) connected by links. Projects are saved as `.clx` files (JSON), and are played by the bundled HTML5 player in `src/player/`. The player has its own Vite build; its compiled output in `src/player/dist/` isn't managed by Git, and is rebuilt by `bun dev` and `bun run build`.
+In Choicelab, authors build flowcharts of **cells** (content nodes) and **branches** (conditional logic) connected by links. Projects are saved as `.clx` files (JSON), and are played by the bundled HTML5 player in `src/player/`. The player has its own Vite build; its compiled output in `src/player/dist/` isn't managed by Git, and is rebuilt by `npm run dev` and `npm run build`.
 
 Two sources of truth live in...let's call them _unexpected_ places. Every action's props, along with the inspector control and default for each, are defined in `src/editor/inspector/functions/internalActionDefs.ts`. Cell and project settings, and their defaults, are defined in `src/data/settingsDefs.ts`. The editor and the player both work from these definitions.
 
@@ -96,7 +96,7 @@ Separate windows, like project settings, communicate with the project window thr
 
 Choicelab embeds a small word vector (based on [GloVe](https://nlp.stanford.edu/projects/glove/)) of common English words found in story questions and input choices (`vocab.json`). This enables the ability for Choicelab to automatically generate variables and branch stems for authors.
 
-The GloVe-powered word list is committed to this repo; it only needs to be changed if the _target words_ in `classifyInputLabel.ts` change. To update the list, delete the existing `vocab.json`, then run `bun run gen-vocab` to download the full GloVe vector and regenerate the list.
+The GloVe-powered word list is committed to this repo; it only needs to be changed if the _target words_ in `classifyInputLabel.ts` change. To update the list, delete the existing `vocab.json`, then run `npm run gen-vocab` to download the full GloVe vector and regenerate the list.
 
 ## Known issues
 
@@ -114,7 +114,7 @@ Write release notes _based on the impact to the user experience_, not the functi
 
 ## Building
 
-You can run `bun run build` to build a copy of the app locally, which is fine for your own testing purposes and to make sure the app runs. However, this build **won't be notarized**, so on macOS, you can't run it on another Mac unless you disable that Mac's Gatekeeper (which isn't acceptable for testing on other people's machines).
+You can run `npm run build` to build a copy of the app locally, which is fine for your own testing purposes and to make sure the app runs. However, this build **won't be notarized**, so on macOS, you can't run it on another Mac unless you disable that Mac's Gatekeeper (which isn't acceptable for testing on other people's machines).
 
 To avoid having to re-notarize the app manually each time, this repo uses the [Tauri GitHub action](https://github.com/tauri-apps/tauri-action). Each time there's a push to the **release** branch, the action will automatically build the app, send it to Apple for notarization (using credentials from Austin's Apple Developer account), and if approved, draft a release on GitHub that's ready for you to publish.
 
@@ -122,11 +122,11 @@ If you need fresh Apple Developer credentials, you'll add them as secret keys to
 
 ## Deploying
 
-Before publishing a new version, make sure you update the release notes in changelog.md. Then, add them to the app by running `bun run changelog`.
+Before publishing a new version, make sure you update the release notes in changelog.md. Then, add them to the app by running `npm run changelog`.
 
-Run `bun run version-[version_type]` — substituting `[version_type]` depending on whether it's a _major_, _minor_, or _patch_ update — to increment the app version across TypeScript and Rust. This also regenerates the changelog, and requires a clean working tree.
+Run `npm run version-[version_type]` — substituting `[version_type]` depending on whether it's a _major_, _minor_, or _patch_ update — to increment the app version across TypeScript and Rust. This also regenerates the changelog, and requires a clean working tree.
 
-Deploying automatic app updates requires creating a Tauri private and public key pair, then associating it with the [GitHub repo](https://github.com/Skeleton-Ship/Choicelab). You can generate a key pair by running `bun run keygen`; see [Tauri's updater docs](https://tauri.app/plugin/updater/#checking-for-updates) for more info on the full setup.
+Deploying automatic app updates requires creating a Tauri private and public key pair, then associating it with the [GitHub repo](https://github.com/Skeleton-Ship/Choicelab). You can generate a key pair by running `npm run keygen`; see [Tauri's updater docs](https://tauri.app/plugin/updater/#checking-for-updates) for more info on the full setup.
 
 Once you successfully build the app (using the process above), merge into the **release** branch (per above), review the build, then publish.
 
@@ -149,7 +149,7 @@ The Choicelab player (`src/player/`) is licensed under the **MIT License**. This
 
 Everything above applies to you, too. Additionally:
 
-- **Check your work.** Run `bun run typecheck` after changes. `bun lint` currently reports pre-existing problems, so compare against the result before your change rather than expecting a clean run. The editor only runs inside Tauri, so say so when a change hasn't been tested in the running app.
+- **Check your work.** Run `npm run typecheck` after changes. `npm run lint` currently reports pre-existing problems, so compare against the result before your change rather than expecting a clean run. The editor only runs inside Tauri, so say so when a change hasn't been tested in the running app.
 - **No committing unless explicitly instructed to.** A human author must review all changes. Don't offer to commit, either.
   - It _is_ okay, however, to open a new branch if you're currently working from main.
 - **Mind the release notes.** When you make a change, check `changelog.md`:

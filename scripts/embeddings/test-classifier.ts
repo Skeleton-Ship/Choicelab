@@ -5,8 +5,8 @@
  * logic — changes to the classifier are reflected here automatically.
  *
  * Usage:
- *   bun scripts/embeddings/test-classifier.ts
- *   bun scripts/embeddings/test-classifier.ts --verbose
+ *   npm run test-classifier
+ *   npm run test-classifier -- --verbose
  */
 
 import { readFileSync } from "fs";
@@ -20,7 +20,7 @@ import {
 // ── Load vocab ────────────────────────────────────────────────────────────────
 
 const VOCAB_PATH = join(
-  import.meta.dir,
+  import.meta.dirname,
   "../../src/assets/embeddings/vocab.json"
 );
 
@@ -30,12 +30,12 @@ function loadVocab(): VocabMap {
     raw = JSON.parse(readFileSync(VOCAB_PATH, "utf-8"));
   } catch {
     console.error(`Error: could not read ${VOCAB_PATH}`);
-    console.error("Run 'bun run gen-vocab' first.");
+    console.error("Run 'npm run gen-vocab' first.");
     process.exit(1);
   }
   if (Object.keys(raw).length === 0) {
     console.error(
-      "Error: vocab.json is the empty placeholder — run 'bun run gen-vocab' first."
+      "Error: vocab.json is the empty placeholder — run 'npm run gen-vocab' first."
     );
     process.exit(1);
   }

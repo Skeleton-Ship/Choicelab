@@ -156,7 +156,7 @@ Found in review, not yet fixed:
 **Fix**: Add Vitest (shares Vite config, zero extra setup needed). Start by testing the data layer and utility functions. Other good early candidates: the file error text mapper (`src/fs/fileErrorText.ts`) and the autosave timing in `src/fs/autosave.ts`.
 
 ```bash
-bun add -D vitest
+npm install --save-dev vitest
 ```
 
 **Files**: New `src/**/*.test.ts` files; updated `package.json` with `"test": "vitest"` script.
@@ -167,7 +167,7 @@ bun add -D vitest
 **Fix**: Add `husky` + `lint-staged` to run ESLint + Prettier on staged files before each commit.
 
 ```bash
-bun add -D husky lint-staged
+npm install --save-dev husky lint-staged
 ```
 
 **Files**: New `.husky/pre-commit`, updated `package.json`
